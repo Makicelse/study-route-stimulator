@@ -6,16 +6,31 @@
       <button
         v-for="(choice, i) in event.options"
         :key="i"
-        @click="$emit('choose', choice)"
-        class="mr-2 btn"
+        @click="handleClick(choice)"
+        class="m-1 mr-1.5 btn transition-all"
+        :class="{
+          'bg-blue-500 text-white': selectedLabel === choice.label,
+          'bg-gray-200': selectedLabel !== choice.label,
+        }"
       >
         {{ choice.label }}
       </button>
     </div>
   </div>
 </template>
-<script>
-export default {
-  props: ["event"],
-};
+
+<script setup>
+import { ref } from "vue";
+
+const props = defineProps({
+  event: Object,
+});
+const emit = defineEmits(["choose"]);
+
+const selectedLabel = ref(null);
+
+function handleClick(choice) {
+  selectedLabel.value = choice.label;
+  emit("choose", choice);
+}
 </script>

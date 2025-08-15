@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Cypress 测试没做，先加入 ignore
+tests/*
+cypress.config.js

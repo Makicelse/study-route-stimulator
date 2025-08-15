@@ -1,23 +1,32 @@
 <template>
   <button
-    @click="select"
-    class="p-4 border rounded hover:bg-gray-100 cursor-pointer"
+    v-for="(name, index) in routeNames"
+    :key="index"
+    @click="handleClick(name, index)"
+    class="btn btn-soft"
+    :class="{
+      'bg-blue-500 text-white': selectedLabel === name,
+      'bg-gray-100 text-gray-800': selectedLabel !== name,
+    }"
   >
-    <!-- 这里之后改为 button，点击选择 -->
-    <h3 class="text-lg font-bold">{{ route.route_name }}</h3>
+    <h3 class="text-lg font-bold">{{ name }}</h3>
   </button>
 </template>
 
-<script>
-export default {
-  props: {
-    route: Object,
-  },
-  emits: ["select"],
-  methods: {
-    select() {
-      this.$emit("select");
-    },
-  },
+<script setup>
+import { ref } from "vue";
+
+const props = defineProps({
+  routeNames: Array,
+});
+const emit = defineEmits(["select"]);
+
+const selectedLabel = ref(null);
+
+const handleClick = (name, index) => {
+  selectedLabel.value = name;
+
+  console.log("route_index: ", index);
+  emit("select", index);
 };
 </script>

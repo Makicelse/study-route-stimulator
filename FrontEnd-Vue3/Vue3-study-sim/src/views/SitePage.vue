@@ -1,56 +1,74 @@
 <template>
-  <!-- 顶部导航 -->
-  <div class="header">
-    <nav class="navBar">
-      <span>学习模拟</span>
-      <span>登录注册（施工中）</span>
-    </nav>
-  </div>
-
-  <!-- 路线选择（放在哪个分区待定） -->
-  <div class="container">
-    <div v-if="!routeSelected && !isFinalEnding">
-      <h2 class="">请选择路线：</h2>
-      <div class="">
-        <RouteCard
-          v-for="(route, index) in routes"
-          :key="index"
-          :route="route"
-          @select="selectRoute(index)"
-        />
-      </div>
-      <button @click="determineRoute">确定</button>
+  <div class="w-screen h-screen">
+    <!-- 顶部导航 -->
+    <div class="header w-full shadow-md bg-base-100 sticky top-0 z-10">
+      <NavBar />
     </div>
 
-    <div v-else-if="!isFinalEnding" class="main-wrapper">
-      <!-- 侧边栏 -->
-      <div class="aside">
-        <PlayerStatus :status="playerStatus" />
-      </div>
-
-      <!-- 核心区 -->
-      <div class="main">
-        <div class="eventArea">
-          <EventCard :event="currentEvent" @choose="handleChoice" />
-          <ActionButtons @next="loadNextRound" @reset="restart" />
+    <!-- 整体容器 -->
+    <div class="container mx-auto px-4 py-6 space-y-6 bg-base-300 h-full">
+      <!-- 路线选择页 -->
+      <div
+        v-if="!routeSelected && !isFinalEnding"
+        class="flex-col items-center"
+      >
+        <h2 class="text-xl font-semibold mb-4 flex justify-center">
+          请选择路线：
+        </h2>
+        <div class="grid md:grid-cols-3 gap-4 mb-6">
+          <RouteCard :routeNames="routeNames" @select="selectRoute" />
         </div>
-        <!-- 进度条 -->
-        <div class="progBar">进度条（施工中）</div>
+        <div class="flex justify-center">
+          <button @click="determineRoute" class="btn btn-primary">确定</button>
+        </div>
+      </div>
+
+      <!-- 游戏核心流程 -->
+      <div
+        v-else-if="!isFinalEnding"
+        class="main-wrapper flex flex-col md:flex-row gap-6"
+      >
+        <!-- 侧边栏 -->
+        <div class="aside w-full md:w-1/4">
+          <PlayerStatus
+            :status="playerStatus"
+            :originStatus="roundInitialStatus"
+          />
+        </div>
+
+        <!-- 核心区 -->
+        <div class="main w-full md:w-3/4 ml-10 space-y-6 flex items-center">
+          <div class="eventArea bg-base-200 p-4 rounded-xl shadow-md space-y-4">
+            <EventCard :event="currentEvent" @choose="handleChoice" />
+            <ActionButtons @next="loadNextRound" @reset="restart" />
+          </div>
+
+          <div class="progBar h-4 bg-neutral rounded-full overflow-hidden">
+            <div
+              class="h-full bg-primary w-1/2 transition-all duration-300 ease-in-out"
+            ></div>
+            <!-- ↑ 假设这里进度条为 50%，你可以动态绑定宽度 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 最终结算 -->
+      <div v-else class="space-y-6">
+        <EndingResult :finalEnding="finalEnding" :playerStatus="playerStatus" />
+        <div class="m-4 flex justify-center">
+          <RestartButton @reset="restart"/>
+          <button @click="goHome()" class="btn">返回首页</button>
+        </div>
       </div>
     </div>
 
-    <!-- 结算（放在哪个分区待定） -->
-    <div v-else>
-      <EndingResult :finalEnding="finalEnding" :playerStatus="playerStatus" />
-      <RestartButton @reset="restart"></RestartButton>
+    <!-- AI 助手 -->
+    <div class="fixed bottom-4 right-4 z-20">
+      <ChatbotContainer />
     </div>
-  </div>
-
-  <!-- AI 助手悬浮窗 -->
-  <div>
-    <ChatbotContainer />
   </div>
 </template>
+
 <script>
 import { onMounted, ref } from "vue";
 // 引入数据、函数
@@ -66,7 +84,10 @@ import { matchCondition } from "../utils/conditionCheck";
 // import { fetchRoutes } from "../api/mock/routes";
 // 引入 pinia store
 import { usePlayerStore, useProgressStore } from "../stores";
+// 引入 router
+import router from "../router";
 // 引入组件
+import NavBar from "../components/NavBar.vue";
 import PlayerStatus from "../components/PlayerStatus.vue";
 import EventCard from "../components/EventCard.vue";
 import ActionButtons from "../components/ActionButtons.vue";
@@ -81,18 +102,29 @@ export default {
     ChatbotContainer,
     EventCard,
     EndingResult,
+    NavBar,
     PlayerStatus,
     RestartButton,
     RouteCard,
+  },
+  methods: {
+    goHome() {
+      router.replace("/");
+      this.restart();
+    },
   },
   setup() {
     // 所有路线 routes
     const routes = ref(routeEvents);
     // const routes = ref([]);
+    const routeNames = ref(routes.value.map((route) => route.route_name));
+    // console.log("routeNames: ", routeNames.value);
+
     const routeSelected = ref(false);
     // 玩家属性状态 & 副本
     const playerStatus = ref({});
-    let roundInitialStatus = playerStatus.value;
+    // let roundInitialStatus = playerStatus.value;
+    const roundInitialStatus = ref({});
     // 当前路线 route
     const curRouteIndex = ref(0); // 先创建，等玩家选择路线后再赋值
     // 当前回合 round
@@ -103,8 +135,8 @@ export default {
     // 当前选择 option
     // const curOptionIndex = ref(0);
     // 游戏结局 ending-condition
-    const endings = ref(routes.value[curRouteIndex.value].ending_conditions);
-    // const endings = ref({});
+    // const endings = ref(routes.value[curRouteIndex.value].ending_conditions);
+    const endings = ref({});
     const isFinalEnding = ref(false);
     const finalEnding = ref({});
 
@@ -132,8 +164,27 @@ export default {
       // console.log(curRouteIndex.value);
 
       // 这里“从store中还原数据到页面ref对象”，以后可以封装一下
-      curRoundIndex.value = progressStore.roundIndex;
-      // console.log(curRoundIndex.value);
+      // （当存档中存在已选路线时）还原第几路线
+
+      // console.log(
+      //   "progressStore.currentRouteName: ",
+      //   progressStore.currentRouteName
+      // );
+
+      if (progressStore.currentRouteName) {
+        curRouteIndex.value = routes.value.findIndex((element) => {
+          // console.log("element.route_name: ", element.route_name);
+          return element.route_name === progressStore.currentRouteName;
+        });
+        console.log("curRouteIndex.value: ", curRouteIndex.value);
+        endings.value = routes.value[curRouteIndex.value].ending_conditions;
+      }
+
+      // 还原回合数
+      if (progressStore.roundIndex) {
+        curRoundIndex.value = progressStore.roundIndex;
+      }
+
       if (isFinalEnding.value) {
         const entries = Object.entries(endings.value);
         const [title, data] = entries[progressStore.endingIndex] || [];
@@ -149,20 +200,24 @@ export default {
       }
       loadRound(curRoundIndex.value);
 
-      roundInitialStatus = { ...playerStore.status };
+      roundInitialStatus.value = { ...playerStore.status };
       // console.log("roundInitialStatus: ", roundInitialStatus);
       // 给 finalEnding 赋值
 
       // 为了在页面一开始就加载属性数字
-      playerStatus.value = { ...roundInitialStatus };
+      playerStatus.value = { ...roundInitialStatus.value };
     });
 
     // 路线选择
     const selectRoute = (index) => {
+      console.log("route_index: ", index);
+
       curRouteIndex.value = index;
 
       const route = routes.value[index];
       playerStatus.value = { ...route.initial_attributes };
+
+      endings.value = routes.value[curRouteIndex.value].ending_conditions;
     };
 
     // 加载指定回合
@@ -176,8 +231,8 @@ export default {
         options: round.options,
       };
       // 设置初始属性值
-      roundInitialStatus = playerStatus.value;
-      console.log("roundInitialStatus:", roundInitialStatus);
+      roundInitialStatus.value = playerStatus.value;
+      console.log("roundInitialStatus.value:", roundInitialStatus.value);
 
       // （异步）获得 AI 助手建议
       const info = {
@@ -214,7 +269,7 @@ export default {
       // console.log("playerStatus:", playerStatus.value);
 
       // 参数 choice 是个对象
-      playerStatus.value = { ...roundInitialStatus }; // 先重置再叠加
+      playerStatus.value = { ...roundInitialStatus.value }; // 先重置再叠加
       Object.keys(choice.effect).forEach((key) => {
         console.log("playerStatus.value[key]: ", playerStatus.value[key]);
 
@@ -324,8 +379,10 @@ export default {
 
     return {
       routes,
+      routeNames,
       routeSelected,
       playerStatus,
+      roundInitialStatus,
       currentEvent,
       finalEnding,
       isFinalEnding,
@@ -359,6 +416,7 @@ export default {
 
 .main-wrapper .aside {
   display: flex;
+  justify-content: center;
   align-items: center;
 }
 </style>

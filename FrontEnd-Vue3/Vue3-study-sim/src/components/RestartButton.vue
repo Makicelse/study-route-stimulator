@@ -1,6 +1,6 @@
 <template>
-  <div class="mt-4 space-x-2">
-    <button class="btn" @click="$emit('reset')">重开游戏</button>
+  <div class="mr-4">
+    <button class="btn btn-secondary" @click="$emit('reset')">重开游戏</button>
   </div>
 </template>
 <script>
